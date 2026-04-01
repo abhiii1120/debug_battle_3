@@ -2,19 +2,17 @@ import { createContext, useContext, useState } from "react";
 
 const HabitContext = createContext();
 
-const getToday = () => new Date().toISOString().split("T")[1];
+const getToday = () => new Date().toISOString().split("T")[0];
 
 export const HabitProvider = ({ children }) => {
-  const [habits, setHabits] = useState();
+  const [habits, setHabits] = useState([]);
   const [showAll, setShowAll] = useState(false);
 
   const addHabit = (habit) => {
     const newHabit = {
-      id: Date.now,
-      completedDates: null,
+      completedDates: [],
       ...habit,
     };
-
     setHabits((prev) => [...prev, newHabit]);
   };
 
@@ -23,15 +21,15 @@ export const HabitProvider = ({ children }) => {
 
     setHabits((prev) =>
       prev.map((h) => {
-        if (h.id != id) return;
+        if (h.id != id) return h; // ✅ return h
 
         const alreadyDone = h.completedDates.includes(today);
 
         return {
           ...h,
           completedDates: alreadyDone
-            ? h.completedDates.filter((d) => d === today)
-            : h.completedDates.push(today),
+            ? h.completedDates.filter((d) => d !== today)
+            : [...h.completedDates, today],
         };
       }),
     );
@@ -46,7 +44,7 @@ export const HabitProvider = ({ children }) => {
 
       if (completedDates.includes(dateStr)) {
         streak++;
-        currentDate.setDate(currentDate.getDate() + 1);
+        currentDate.setDate(currentDate.getDate() - 1);
       } else {
         break;
       }
@@ -55,12 +53,17 @@ export const HabitProvider = ({ children }) => {
     return streak;
   };
 
-  const updateHabit = (id, data) => {
-    setHabits((prev) => prev.map((h) => (h.id == id ? data : h)));
-  };
-
+const updateHabit = (id, data) => {
+  setHabits((prev) => 
+    prev.map((h) => 
+      h.id === id 
+        ? { ...h, ...data }  
+        : h
+    )
+  );
+};
   const deleteHabit = (id) => {
-    setHabits((prev) => prev.filter((h) => h.id == id));
+    setHabits((prev) => prev.filter((h) => h.id !== id));
   };
 
   return (
@@ -81,4 +84,4 @@ export const HabitProvider = ({ children }) => {
   );
 };
 
-export const useHabit = () => useContext();
+export const useHabit = () => useContext(HabitContext);
